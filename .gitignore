@@ -8,3 +8,4 @@ credentials
 
 # personal timing data (work-status --time, scripts/benchmark.py): kept on this laptop only
 stats/
+flowCode.md
