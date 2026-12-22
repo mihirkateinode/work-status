@@ -3,6 +3,7 @@
     work-status                         today's report: Redmine tickets only
     work-status --prs                   ... plus the PRs checked section
     work-status --prs --save            ... and save it to reports/
+    work-status --with-comments         ... with your last comment of the day under each ticket
     work-status --date 2026-12-21       a past day
     work-status 1161968 --explain       why a ticket is (or is not) in the report
     work-status 84622 --prs --explain   a PR's history, and whether it is in PRs checked
@@ -32,6 +33,8 @@ def parse_args(argv):
     what.add_argument("--prs", action="store_true",
                       help="also check GitHub: add the PRs checked section (about 35 s more); "
                            "with --explain, the numbers are PR numbers")
+    what.add_argument("--with-comments", "--withcomments", dest="with_comments", action="store_true",
+                      help="under each ticket, your last comment on it that day (private notes never)")
     what.add_argument("--explain", nargs="*", type=int, metavar="NUMBER",
                       help="explain ticket(s) (or PRs with --prs) instead of printing the report")
     what.add_argument("--check", action="store_true", help="test the setup and say what to fix")

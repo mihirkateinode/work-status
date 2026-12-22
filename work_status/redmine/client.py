@@ -6,6 +6,7 @@ Timeouts, connection errors, 429 and 5xx answers are retried with backoff; 401 i
 
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -15,8 +16,10 @@ from ..errors import AuthError, NetworkError, RedmineError
 class Redmine:
     PAGE_SIZE = 100
 
-    def __init__(self, url, api_key, timeout=30, retries=3, backoff=1.0, session_factory=requests.Session):
+    def __init__(self, url, api_key, timeout=30, retries=3, backoff=1.0, session_factory=requests.Session,
+                 page_workers=1):
         self.url = url.rstrip("/")
+        self.page_workers = page_workers     # pages of one list fetched at the same time
         self._api_key = api_key
         self.timeout = timeout
         self.retries = retries
@@ -61,16 +64,25 @@ class Redmine:
         raise last_error
 
     def get_all(self, path, params, key):
-        """Every item of a paginated list endpoint."""
-        items, offset = [], 0
-        while True:
-            page = self.get(path, {**params, "limit": self.PAGE_SIZE, "offset": offset})
-            batch = page.get(key, [])
-            items.extend(batch)
-            offset += len(batch)
-            total = page.get("total_count", len(items))
-            if not batch or offset >= total:
-                return items
+        """Every item of a paginated list endpoint.
+
+        The first page gives total_count; the other pages are then fetched `page_workers` at a
+        time (Redmine answers each page in several seconds, so this is most of a search's time).
+        The page size is what Redmine actually returned, in case the server caps `limit`."""
+        first = self.get(path, {**params, "limit": self.PAGE_SIZE, "offset": 0})
+        items = list(first.get(key, []))
+        total, page_size = first.get("total_count", len(items)), len(items)
+        if not page_size or page_size >= total:
+            return items
+        offsets = range(page_size, total, page_size)
+
+        def page(offset):
+            return self.get(path, {**params, "limit": page_size, "offset": offset}).get(key, [])
+
+        with ThreadPoolExecutor(max_workers=max(1, self.page_workers)) as pool:
+            for batch in pool.map(page, offsets):        # results come back in offset order
+                items.extend(batch)
+        return items
 
     def current_user(self):
         return self.get("/users/current.json")["user"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make a zip of the project to give to a colleague, WITHOUT your secrets or your data:
-# no .env (your API key), no reports/, no stats/benchmarks.csv, no caches.
+# no .env (your API key), no reports/, no stats/, no caches.
 #   scripts/package.sh            -> ~/work-status.zip
 #   scripts/package.sh /some/dir  -> /some/dir/work-status.zip
 set -euo pipefail
@@ -14,7 +14,7 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir "$STAGE/work-status"
 # copy only what a colleague needs
 for item in bin config docs scripts tests work_status \
-            .env.example .gitignore AGENTS.md README.md flowCode.md pyproject.toml requirements.txt stats/performance.md; do
+            .env.example .gitignore AGENTS.md README.md flowCode.md pyproject.toml requirements.txt; do
     if [ -e "$DIR/$item" ]; then
         mkdir -p "$STAGE/work-status/$(dirname "$item")"
         cp -r "$DIR/$item" "$STAGE/work-status/$item"
@@ -30,5 +30,5 @@ fi
 
 rm -f "$OUT"
 (cd "$STAGE" && python3 -m zipfile -c "$OUT" work-status)
-echo "✔ $OUT  (no .env, no reports, no stats data)"
+echo "✔ $OUT  (no .env, no reports, no stats)"
 echo "  Your colleague: unzip it in their WSL home and run  ~/work-status/scripts/install.sh"

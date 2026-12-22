@@ -13,9 +13,10 @@ class RedmineSession:
     status_names: dict      # status id -> name
 
 
-def connect_redmine():
-    """Log in with the configured key: who am I, and what are the status names."""
-    client = Redmine(*load_credentials())
+def connect_redmine(workers=1):
+    """Log in with the configured key: who am I, and what are the status names.
+    `workers`: how many pages of one search are fetched at the same time."""
+    client = Redmine(*load_credentials(), page_workers=workers)
     return RedmineSession(client, client.current_user()["id"], client.statuses())
 
 

@@ -42,14 +42,15 @@ work_status/
     common.py              Redmine login, full-scan default, timeline lines
 
   redmine/
-    client.py              GET-only HTTP client (retries, errors, key in a header)
-    search.py              which tickets might be in the report (candidates)
+    client.py              GET-only HTTP client (retries, errors, key in a header, parallel pages)
+    search.py              which tickets might be in the report (candidates; searches run in parallel)
     histories.py           load each candidate's history: cache or download
     cache.py               saved histories, reused while updated_on is unchanged
 
   rules/
     timeline.py            rebuild a ticket's past states from its journals
     sections.py            the section rules (one function per rule) and their reasons
+    comments.py            --with-comments: my last public comment of the day
 
   github/
     gh.py                  running the gh CLI

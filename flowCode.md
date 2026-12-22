@@ -64,6 +64,7 @@ classify_all()                commands/report.py
     state_at(end)             rules/timeline.py   status, assignee, crawling status at the end
     resolved_rule -> rejected_rule -> reassigned_rule -> open_status_rule -> pending_rule
                                                   first match = the ticket's section
+my_last_comment()  (--with-comments only)  rules/comments.py   my last public comment that day, per ticket
 _checked_prs()  (--prs only)  github/prs.py       gh searches -> select_prs(): review asked of me,
                                                   merged/closed by me in the window
 render()                      output/render.py    date, greeting, numbered sections, PRs
@@ -150,6 +151,7 @@ The report is built for the Redmine user that owns the key, so each person gets 
 ```
 work-status                          today's report, Redmine only
 work-status --prs --save             with the PRs checked, saved to reports/
+work-status --with-comments          with your last comment of the day under each ticket
 work-status --date 2026-12-21        a past day
 work-status 1161968 --explain        why a ticket is (or is not) in the report
 work-status 84622 --prs --explain    a PR's history

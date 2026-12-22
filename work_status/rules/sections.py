@@ -33,6 +33,7 @@ class Entry:
     kind: str             # "resolved", "rejected", "reassigned", "in_progress", "other", "pending"
     sort_key: tuple
     reassigned_to: int | None = None
+    note: str | None = None       # --with-comments: my last comment that day
 
 
 @dataclass

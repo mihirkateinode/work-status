@@ -6,7 +6,7 @@ Steps (each one timed for --time):
   3. load their histories         6. print / save / copy
 """
 
-from .. import console
+from .. import console, progress
 from ..errors import ExitCode, GitHubError
 from ..github.prs import checked_prs
 from ..output.deliver import choose_delivery, deliver
@@ -15,6 +15,7 @@ from ..redmine.cache import JournalCache
 from ..redmine.histories import load_histories
 from ..redmine.search import find_candidates
 from ..rules import sections
+from ..rules.comments import my_last_comment
 from ..timing import Timer, record, recording_enabled
 from ..window import build_window
 from .common import connect_redmine, full_scan_wanted
@@ -26,20 +27,26 @@ def run(args, settings, raw_args):
     window = build_window(settings.timezone, settings.day_end, args.date, args.day_end)
     timer = Timer()
 
-    redmine = connect_redmine()
+    with progress.step("Connecting to Redmine"):
+        redmine = connect_redmine(settings.workers)
     timer.step("setup", "settings + Redmine login")
 
     full_scan = full_scan_wanted(args, window)
-    candidates = find_candidates(redmine.client, redmine.me, window.start, settings, full_scan)
+    with progress.step("Searching your tickets") as searching:
+        candidates = find_candidates(redmine.client, redmine.me, window.start, settings, full_scan,
+                                     progress=searching)
     timer.step("searches", "Redmine searches", f"{len(candidates)} tickets")
 
     cache = None if args.no_cache else JournalCache(settings.cache_dir, settings.cache_days)
-    histories = load_histories(redmine.client, candidates, settings.workers, cache)
+    with progress.step("Reading ticket histories") as reading:
+        histories = load_histories(redmine.client, candidates, settings.workers, cache, progress=reading)
     timer.step("histories", "ticket histories", f"{histories.downloaded} downloaded, "
                f"{histories.from_cache} from cache" + (" (cache off)" if cache is None else ""))
     _tidy_cache(cache)
 
     entries = classify_all(histories.issues, redmine, window, settings)
+    if args.with_comments:
+        _add_comments(entries, histories.issues, redmine.me, window)
     timer.step("sections", "sorting into sections", f"{len(entries)} reported")
 
     prs = _checked_prs(settings, window) if args.prs else None
@@ -73,10 +80,17 @@ def classify_all(issues, redmine, window, settings):
     return entries
 
 
+def _add_comments(entries, issues, me, window):
+    """--with-comments: my last public comment of the window under each reported ticket."""
+    for entry in entries:
+        entry.note = my_last_comment(issues[entry.issue_id], me, window.start, window.end)
+
+
 def _checked_prs(settings, window):
     """The PRs checked, or None when GitHub failed (the Redmine report still goes out)."""
     try:
-        return checked_prs(settings.github_repo, window.start, window.end)
+        with progress.step("Checking your PRs on GitHub"):
+            return checked_prs(settings.github_repo, window.start, window.end)
     except GitHubError as e:
         console.warn(f"PRs checked section left out: {e}")
         return None

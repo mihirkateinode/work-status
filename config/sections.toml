@@ -15,7 +15,7 @@ intro = "Today's work,"
 cache_dir = "~/.cache/work-status/journals"   # saved ticket histories (--no-cache skips them)
 cache_days = 14                      # saved histories not used for this many days are deleted
 crawling_status_field_id = 61        # Redmine custom field "Crawling status"
-workers = 4                          # parallel Redmine requests
+workers = 4                          # Redmine requests at the same time: ticket downloads, and pages per search
 
 [statuses]
 # Redmine status IDs (see /issue_statuses.json).
