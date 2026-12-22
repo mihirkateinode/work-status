@@ -43,4 +43,23 @@ def test_counts_from_many_threads():
     for t in threads:
         t.join()
     assert step.done == 400
-    assert step.line("⠋").startswith("⠋ x  400/400")
+    assert step.line("⠋").startswith("⠋ x  [" + "█" * 20 + "]  400/400")
+
+
+def test_filled_bar():
+    assert progress.filled_bar(0, 4, width=8) == "░░░░░░░░"
+    assert progress.filled_bar(1, 4, width=8) == "██░░░░░░"
+    assert progress.filled_bar(4, 4, width=8) == "████████"
+    assert progress.filled_bar(9, 4, width=8) == "████████"          # never over-full
+
+
+def test_sliding_bar_goes_right_then_back():
+    frames = [progress.sliding_bar(t, width=6, size=2) for t in range(9)]
+    assert frames[:5] == ["██░░░░", "░██░░░", "░░██░░", "░░░██░", "░░░░██"]
+    assert frames[5:] == ["░░░██░", "░░██░░", "░██░░░", "██░░░░"]
+
+
+def test_unknown_total_slides():
+    step = progress.Step("Checking your PRs on GitHub", stream=io.StringIO())
+    assert step.line("⠋", tick=0) != step.line("⠋", tick=3)
+    assert "[████░░░" in step.line("⠋", tick=0)
