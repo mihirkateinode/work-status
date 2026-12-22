@@ -1,0 +1,10 @@
+# Personal work-status settings: copy to ~/.config/work-status/config.toml and keep only what you
+# want different from config/sections.toml. Tables are merged key by key.
+
+# greeting = "Hello Ma'am,"
+# clipboard = false              # do not copy the report to the Windows clipboard
+# save_dir = "~/Documents/status"
+# github_repo = "intelligence-node-github/crawler"
+
+# [crawling_status.headings]
+# "analysis completed" = "Analysis done, waiting for deploy"

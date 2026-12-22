@@ -1,0 +1,62 @@
+# work-status settings, shared by the team (in git). The tool reads this file on every run.
+# Personal changes go in ~/.config/work-status/config.toml instead: list only the keys to change,
+# e.g.   greeting = "Hello Ma'am,"   or   clipboard = false   (see config/personal.example.toml).
+
+timezone = "Asia/Kolkata"            # "today" and the report day are in this timezone
+day_end = "24:00"                    # past dates: the report day runs 00:00 -> day_end (24:00 = whole day).
+                                     # Today's report always runs 00:00 -> now.
+github_repo = "intelligence-node-github/crawler"
+save_dir = "reports"                 # relative paths are inside the project folder
+save_filename = "%d-%B-%Y.txt"       # strftime pattern, e.g. 22-December-2026.txt
+save = false                         # save only with --save (a plain run would replace the --prs version)
+clipboard = true                     # copy the report to the Windows clipboard (--no-copy skips it once)
+greeting = "Hello sir,"
+intro = "Today's work,"
+cache_dir = "~/.cache/work-status/journals"   # saved ticket histories (--no-cache skips them)
+cache_days = 14                      # saved histories not used for this many days are deleted
+crawling_status_field_id = 61        # Redmine custom field "Crawling status"
+workers = 4                          # parallel Redmine requests
+
+[statuses]
+# Redmine status IDs (see /issue_statuses.json).
+new = [1]                  # New, assigned to me at the end of the day      -> "Pending"
+in_progress = [2, 12]      # In Progress, Started Work                      -> heading from the crawling status
+resolved = [3]             # moved to Resolved on the report day            -> "Resolved"
+rejected = [6]             # moved to Rejected on the report day            -> "Rejected"
+# Other open statuses, assigned to me at the end of the day: listed under their own status name.
+other = [13, 11, 16, 19, 4, 20, 9, 10, 18]
+# Closed, Rejected Closed, Auto Closed: never reported. Resolved/Rejected tickets that did not
+# change on the report day are left out on purpose too.
+closed = [5, 14, 17]
+# Moved to Resolved/Rejected that day and then closed the same day: still reported.
+closed_after_resolved = [5, 17]   # Resolved -> Closed / Auto Closed   -> "Resolved"
+closed_after_rejected = [14]      # Rejected -> Rejected Closed        -> "Rejected"
+
+[crawling_status]
+# Heading for an empty or "Unknown" crawling status.
+needs_review_heading = "In Progress - needs review"
+
+# Redmine value (matched case-insensitively) -> heading.
+# A value that is not listed here is used as the heading as it is.
+[crawling_status.headings]
+"unknown" = "In Progress - needs review"
+"changes live and monitoring it" = "Changes live and monitoring it"
+"response issue fixed and monitoring it" = "Response issue fixed and monitoring it"
+"no changes done and monitoring it" = "No changes done and monitoring it"
+"response issue and escalated" = "Response issue and escalated"
+
+[crawling_status.order]
+# Order of the In Progress headings in the report. Headings not listed come after these,
+# alphabetically, and the needs-review heading always comes last.
+headings = [
+    "Changes live and monitoring it",
+    "Changes live and item addition is currently in progress.",
+    "Response issue fixed and monitoring it",
+    "No changes done and monitoring it",
+    "Response issue and escalated",
+    "Code changes under review",
+    "Code changes in progress",
+    "Analysis completed",
+    "Analysis is in progress",
+    "Root cause analysis is in progress",
+]
