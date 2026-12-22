@@ -1,6 +1,9 @@
-"""Loaders: while a slow step runs, a spinner with the step's name, live count and seconds, e.g.
+"""Loaders: while a slow step runs, a spinner with the step's name, a bar, live count and seconds:
 
-    ⠹ Loading ticket histories  212/361  4s
+    ⠼ Reading ticket histories  [█████████████████░░░]  356/362  2s
+    ⠦ Checking your PRs on GitHub  [░░░░░░████░░░░░░░░░░]  12s
+
+A step with a known total fills its bar; one without (login, GitHub) slides a block back and forth.
 
 Shown on stderr, and only when stderr is a terminal: never in cron, pipes, saved reports or tests,
 and never on stdout (the report). The line is erased when the step ends, so the output is the same
@@ -17,6 +20,9 @@ import time
 
 FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 INTERVAL = 0.1            # seconds between frames
+BAR_WIDTH = 20
+FULL, EMPTY = "█", "░"
+SLIDER = 4                # width of the sliding block when the total is unknown
 
 _lock = threading.Lock()  # one writer at a time: the spinner thread and console messages
 _active = None            # the step being shown, if any
@@ -65,18 +71,36 @@ class Step:
                 _active = None
         return False
 
-    def line(self, frame):
-        count = f"  {self.done}/{self.total}" if self.total else ""
-        return f"{frame} {self.text}{count}  {time.monotonic() - self._started:.0f}s"
+    def line(self, frame, tick=0):
+        """One loader line; `tick` (the frame number) moves the sliding bar."""
+        seconds = f"{time.monotonic() - self._started:.0f}s"
+        if self.total:
+            return f"{frame} {self.text}  [{filled_bar(self.done, self.total)}]  {self.done}/{self.total}  {seconds}"
+        return f"{frame} {self.text}  [{sliding_bar(tick)}]  {seconds}"
 
     def _spin(self):
         i = 0
         while not self._stop.wait(0 if i == 0 else INTERVAL):
             with _lock:
                 _erase(self.stream)
-                self.stream.write(self.line(FRAMES[i % len(FRAMES)]))
+                self.stream.write(self.line(FRAMES[i % len(FRAMES)], tick=i))
                 self.stream.flush()
             i += 1
+
+
+def filled_bar(done, total, width=BAR_WIDTH):
+    """[██████░░░░] for done/total."""
+    full = min(width, done * width // total) if total else 0
+    return FULL * full + EMPTY * (width - full)
+
+
+def sliding_bar(tick, width=BAR_WIDTH, size=SLIDER):
+    """A block that moves right, then back left, one cell per frame."""
+    span = width - size
+    position = tick % (2 * span)
+    if position > span:
+        position = 2 * span - position
+    return EMPTY * position + FULL * size + EMPTY * (width - size - position)
 
 
 class NoProgress:
