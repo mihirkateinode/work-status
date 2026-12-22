@@ -23,6 +23,8 @@ def render(report_date, entries, prs, settings, name_of=lambda user_id: f"user #
                 to = name_of(e.reassigned_to) if e.reassigned_to else "nobody"
                 line += f" (to {to})"
             lines.append(line)
+            if e.note:
+                lines.append(f"Comment: {e.note}")
     if prs:
         lines += ["", "PRs checked:"]
         lines += [f"{i}. {pr.url}" for i, pr in enumerate(prs, 1)]

@@ -6,7 +6,7 @@ It runs the same searches (limited to this ticket, so it is quick) and the same 
 report, so it cannot disagree with it.
 """
 
-from .. import console
+from .. import console, progress
 from ..errors import ExitCode
 from ..output.render import clean_subject
 from ..redmine.search import find_candidates
@@ -20,11 +20,14 @@ DAYS_SHOWN_BEFORE = 7      # older journals are counted, not listed
 
 def run(args, settings, numbers):
     window = build_window(settings.timezone, settings.day_end, args.date, args.day_end)
-    redmine = connect_redmine()
-    found = find_candidates(redmine.client, redmine.me, window.start, settings,
-                            full_scan_wanted(args, window), only_ids=numbers)
+    with progress.step("Connecting to Redmine"):
+        redmine = connect_redmine(settings.workers)
+    with progress.step("Searching like the report does") as searching:
+        found = find_candidates(redmine.client, redmine.me, window.start, settings,
+                                full_scan_wanted(args, window), only_ids=numbers, progress=searching)
     for n, number in enumerate(numbers):
-        issue = redmine.client.issue_with_journals(number)        # always fresh, never from the cache
+        with progress.step(f"Reading ticket #{number}"):
+            issue = redmine.client.issue_with_journals(number)    # always fresh, never from the cache
         console.report(("\n" if n else "") + explain(issue, redmine, window, settings, number in found))
     return ExitCode.OK
 

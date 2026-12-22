@@ -66,6 +66,7 @@ Code flow, file by file: `flowCode.md`.
 work-status                          today's report, Redmine only (00:00 -> now IST)
 work-status --prs                    ... plus the PRs checked section (about 35 s more)
 work-status --prs --save             ... and save it to reports/DD-Month-YYYY.txt
+work-status --with-comments          ... with your last comment of the day under each ticket
 work-status --date 2026-12-21        a past day (00:00 -> 23:59); add --full-scan to be thorough
 work-status 1161968 --explain        why a ticket is (or is not) in the report, from its history
 work-status 84622 --prs --explain    a PR's history, and whether it is in PRs checked

@@ -90,3 +90,32 @@ def test_html_login_page_is_an_error():
 def test_unknown_user_name_falls_back_to_id():
     c, _ = client([FakeResponse(404)])
     assert c.user_name(42) == "user #42"
+
+
+class PagedSession:
+    """Answers /issues.json by offset (any order, any thread), like Redmine; records the offsets."""
+
+    def __init__(self, total, page_size=100):
+        self.total, self.page_size = total, page_size
+        self.headers, self.offsets = {}, []
+
+    def get(self, url, params=None, timeout=None):
+        offset = params["offset"]
+        self.offsets.append(offset)
+        size = min(params["limit"], self.page_size)              # a server may cap the page size
+        ids = range(offset, min(offset + size, self.total))
+        return FakeResponse(200, {"issues": [{"id": i} for i in ids], "total_count": self.total})
+
+
+def test_pages_are_fetched_in_parallel_and_kept_in_order():
+    session = PagedSession(352)
+    c = Redmine("https://r", "k", session_factory=lambda: session, page_workers=4)
+    assert [i["id"] for i in c.issues(status_id="*")] == list(range(352))
+    assert sorted(session.offsets) == [0, 100, 200, 300]
+
+
+def test_server_capping_the_page_size_is_followed():
+    session = PagedSession(60, page_size=25)                      # asks for 100, gets 25
+    c = Redmine("https://r", "k", session_factory=lambda: session, page_workers=3)
+    assert [i["id"] for i in c.issues()] == list(range(60))
+    assert sorted(session.offsets) == [0, 25, 50]

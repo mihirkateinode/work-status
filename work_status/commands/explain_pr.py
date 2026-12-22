@@ -3,7 +3,7 @@
 The verdict comes from the same select_prs() the report uses, so it cannot disagree with it.
 """
 
-from .. import console
+from .. import console, progress
 from ..errors import ExitCode
 from ..github import prs
 from ..github.gh import current_login, find_gh
@@ -16,9 +16,11 @@ from .common import timeline_line
 def run(args, settings, numbers):
     window = build_window(settings.timezone, settings.day_end, args.date, args.day_end)
     gh = find_gh()
-    login = current_login(gh)
+    with progress.step("Connecting to GitHub"):
+        login = current_login(gh)
     for n, number in enumerate(numbers):
-        node = fetch_pr(settings.github_repo, number, gh)
+        with progress.step(f"Reading PR #{number}"):
+            node = fetch_pr(settings.github_repo, number, gh)
         console.report(("\n" if n else "") + explain(node, login, window))
     return ExitCode.OK
 

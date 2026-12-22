@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from ..console import warn
 from ..errors import AuthError, RedmineError
+from ..progress import NoProgress
 from ..window import now_utc
 
 
@@ -21,9 +22,12 @@ class Histories:
         return not self.failures
 
 
-def load_histories(client, candidates, workers, cache=None, now=now_utc):
+def load_histories(client, candidates, workers, cache=None, now=now_utc, progress=None):
     """`candidates` is {id: search result with updated_on}. A failed download is recorded in
-    `failures` and never replaced by an old cached copy. A refused API key stops everything."""
+    `failures` and never replaced by an old cached copy. A refused API key stops everything.
+    `progress` (a progress.Step) counts tickets as they are loaded."""
+    progress = progress or NoProgress()
+    progress.set_total(len(candidates))
     result = Histories()
     to_download = []
     for issue_id in sorted(candidates):
@@ -34,6 +38,7 @@ def load_histories(client, candidates, workers, cache=None, now=now_utc):
             result.issues[issue_id] = saved
     result.from_cache = len(candidates) - len(to_download)
     result.downloaded = len(to_download)
+    progress.advance(result.from_cache)
 
     def download(issue_id):
         fetched_at = now()
@@ -43,6 +48,8 @@ def load_histories(client, candidates, workers, cache=None, now=now_utc):
             raise
         except RedmineError as e:
             return issue_id, None, e
+        finally:
+            progress.advance()
         if cache:
             _save_copy(cache, issue, fetched_at)
         return issue_id, issue, None
