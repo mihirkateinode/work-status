@@ -33,7 +33,7 @@ class ReportWindow:
     def contains(self, moment):
         return self.start <= moment < self.end
 
-    def local(self, moment, fmt="%d/%m %H:%M"):
+    def local(self, moment, fmt="%d/%m %H:%M:%S"):
         return moment.astimezone(self.tz).strftime(fmt)
 
     def describe(self):

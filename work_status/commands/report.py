@@ -106,7 +106,7 @@ def _tidy_cache(cache):
 def _print_notes(window, full_scan, checked, reported, prs):
     if not window.is_today:
         moment = (f"the end of {window.report_date:%d/%m/%Y}" if window.ends_after_report_day
-                  else window.local(window.end, "%H:%M on %d/%m/%Y"))
+                  else window.local(window.end, "%H:%M:%S on %d/%m/%Y"))
         console.warn(f"past date: In Progress and Pending show each ticket's state at {moment}, rebuilt "
                      "from its journals, and the subjects are today's."
                      + ("" if full_scan else " Tickets someone else took off you after that day, that you "
