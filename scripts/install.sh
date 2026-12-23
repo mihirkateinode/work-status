@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # One-time setup of work-status for a developer. Safe to run again: every step checks first.
 #   1. Python 3.11+ and requests
-#   2. .env with your Redmine API key (asked with hidden typing; never printed), chmod 600
+#   2. .env with your Redmine API key (found in ~/.bashrc, or asked with hidden typing; never printed), chmod 600
 #   3. GitHub CLI logged in (for the "PRs checked" section)
 #   4. a work-status function in ~/.bashrc (backed up first, never added twice)
 #   5. work-status --check
+#   6. reminder to run: source ~/.bashrc (a script cannot do it for the terminal that started it)
 set -uo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # the project folder
@@ -39,26 +40,32 @@ if [ -f "$ENV_FILE" ]; then
 else
     cp "$DIR/.env.example" "$ENV_FILE"
     chmod 600 "$ENV_FILE"
-    if [ -t 0 ]; then
-        echo "Your Redmine API key: Redmine > My account > API access key > Show."
+    # a line such as  export redmine_apikey=<40 hex characters>  in ~/.bashrc; the last one wins
+    KEY=""
+    if [ -f "$BASHRC" ]; then
+        KEY="$(sed -nE "s/^[[:space:]]*(export[[:space:]]+)?[a-z0-9_]*redmine[a-z0-9_]*key[a-z0-9_]*=[\"']?([0-9a-f]{40})([^0-9a-z].*)?\$/\2/Ip" "$BASHRC" | tail -n 1)"
+    fi
+    if [ -n "$KEY" ]; then
+        KEY_SOURCE="the Redmine key found in ~/.bashrc"
+    elif [ -t 0 ]; then
+        echo "No Redmine API key found in ~/.bashrc. Get it from: Redmine > My account > API access key > Show."
         read -rsp "Paste it here (the input is hidden): " KEY
         echo
-        if [ -n "$KEY" ]; then
-            # the key goes through stdin, so it is not visible in the process list
-            printf '%s' "$KEY" | python3 -c '
+        KEY_SOURCE="the Redmine key you pasted"
+    fi
+    if [ -n "$KEY" ]; then
+        # the key goes through stdin, so it is not visible in the process list
+        printf '%s' "$KEY" | python3 -c '
 import sys
 path, key = sys.argv[1], sys.stdin.read().strip()
 lines = open(path).read().splitlines()
 lines = [f"REDMINE_API_KEY={key}" if l.startswith("REDMINE_API_KEY=") else l for l in lines]
 open(path, "w").write("\n".join(lines) + "\n")' "$ENV_FILE"
-            unset KEY
-            ok ".env created with your key (permissions 600, git-ignored)"
-        else
-            note ".env created without a key: put it in $ENV_FILE (REDMINE_API_KEY=...)"
-        fi
+        ok ".env created with $KEY_SOURCE (permissions 600, git-ignored)"
     else
-        note ".env created from .env.example: put your key in $ENV_FILE (REDMINE_API_KEY=...)"
+        note ".env created without a key: put it in $ENV_FILE (REDMINE_API_KEY=...)"
     fi
+    unset KEY
 fi
 
 # 3. GitHub CLI
@@ -87,7 +94,6 @@ else
     printf '\n# >>> work-status >>>\n%s\n# <<< work-status <<<\n' "$LINE" >> "$BASHRC"
     ok "added to ~/.bashrc:"
     echo "    $LINE"
-    note "open a new terminal (or run: source ~/.bashrc) to use the work-status command"
 fi
 
 # 5. self-check
@@ -95,3 +101,10 @@ echo
 echo "Running work-status --check ..."
 echo
 python3 "$DIR/bin/work-status" --check
+CHECK_STATUS=$?
+
+# 6. load the command
+echo
+echo "Last step, to use the work-status command in this terminal, run:"
+echo "    source ~/.bashrc"
+exit "$CHECK_STATUS"

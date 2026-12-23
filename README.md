@@ -21,10 +21,16 @@ sudo apt update && sudo apt install -y git python3 python3-requests gh
 gh auth login
 cd ~ && gh repo clone mihirkateinode/work-status && cd ~/work-status
 
-# installer: asks for your Redmine API key (hidden), adds the work-status command
+# find your Redmine key, if you already have it in ~/.bashrc (this shows it on your screen)
+grep -i "redmine" ~/.bashrc
+
+# installer: uses the key from ~/.bashrc, or asks for it (hidden), adds the work-status command
 bash scripts/install.sh
 
-# check and run (in a new terminal)
+# load the work-status command into this terminal (new terminals have it already)
+source ~/.bashrc
+
+# check and run
 work-status --check
 work-status
 ```
