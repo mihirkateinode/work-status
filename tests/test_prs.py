@@ -86,18 +86,18 @@ def test_pr_history_is_in_time_order_in_plain_words():
 def test_explain_pr_in_prs_checked():
     text = explain_pr.explain(pr_with_history(), "me", window_21_12())
     assert text.startswith("PR #84622 Fix dior_id parser\nhttps://x/pull/84622\nauthor slavcho, state merged")
-    assert "► 21/12 12:47  you                  merged it" in text            # 07:17 UTC = 12:47 IST
-    assert "  20/12 14:31  slavcho              requested a review from you  (before the window)" in text
-    assert "► 21/12 12:40  you                  reviewed: approved" in text
+    assert "► 21/12 12:47:07  you                  merged it" in text            # 07:17 UTC = 12:47:07 IST
+    assert "  20/12 14:31:00  slavcho              requested a review from you  (before the window)" in text
+    assert "► 21/12 12:40:00  you                  reviewed: approved" in text
     assert "✔ someone else's PR    opened by someone else" in text
     assert "✔ review asked of you  your review was requested" in text
-    assert "✔ you merged/closed    you merged it at 21/12 12:47" in text
+    assert "✔ you merged/closed    you merged it at 21/12 12:47:07" in text
     assert text.rstrip().endswith("result: in 'PRs checked'")
 
 
 def test_explain_pr_merged_by_someone_else():
     text = explain_pr.explain(pr_with_history(merged_by="aghadge"), "me", window_21_12())
-    assert "✘ you merged/closed    merged by aghadge at 21/12 12:47, not by you inside the window" in text
+    assert "✘ you merged/closed    merged by aghadge at 21/12 12:47:07, not by you inside the window" in text
     assert text.rstrip().endswith("result: not in 'PRs checked'")
 
 

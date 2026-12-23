@@ -66,7 +66,7 @@ class Ticket:
         return self.status_names.get(status, f"status {status}")
 
     def at(self, when):
-        return when.astimezone(ZoneInfo(self.settings.timezone)).strftime("%H:%M %d/%m")
+        return when.astimezone(ZoneInfo(self.settings.timezone)).strftime("%H:%M:%S %d/%m")
 
     def entry(self, section, kind, sort_key, **extra):
         return Entry(self.issue["id"], self.issue["subject"], section, kind, sort_key, **extra)

@@ -28,10 +28,10 @@ def explain(data, day_end="24:00", found=True):
 
 def test_reopened_ticket_is_in_progress_for_the_whole_day():
     text = explain(reopened_ticket())
-    assert text.startswith("#1161968 product_unspsc tag missing\nwindow 21/12 00:00 -> 22/12 00:00 Asia/Kolkata")
-    assert "► 21/12 16:38  you" in text and "status In Progress -> Resolved" in text
-    assert "► 21/12 18:23  Ashish Ghadge" in text
-    assert "✘ rule 1 Resolved     moved to Resolved at 16:38 21/12, but moved on to In Progress at 18:23 21/12" in text
+    assert text.startswith("#1161968 product_unspsc tag missing\nwindow 21/12 00:00:00 -> 22/12 00:00:00 Asia/Kolkata")
+    assert "► 21/12 16:38:00  you" in text and "status In Progress -> Resolved" in text
+    assert "► 21/12 18:23:00  Ashish Ghadge" in text
+    assert "✘ rule 1 Resolved     moved to Resolved at 16:38:00 21/12, but moved on to In Progress at 18:23:00 21/12" in text
     assert "✔ rule 3 In Progress" in text
     assert text.rstrip().endswith("result: under 'In Progress - needs review'")
 

@@ -133,7 +133,7 @@ def test_full_scan_is_on_for_today_and_off_for_past_dates(redmine, capsys):
                            (["--date", "2026-12-21", "--full-scan", "--no-copy"], True)):
         redmine.searches.clear()
         assert cli.run(args) == ExitCode.OK and full() is expected, args
-    assert "21/12 00:00 -> 22/12 00:00" in capsys.readouterr().err      # a past date is the whole day
+    assert "21/12 00:00:00 -> 22/12 00:00:00" in capsys.readouterr().err      # a past date is the whole day
 
 
 def test_today_runs_until_now(monkeypatch, capsys):
@@ -145,11 +145,11 @@ def test_today_runs_until_now(monkeypatch, capsys):
 
     assert cli.run(["--no-copy"]) == ExitCode.OK
     out, err = capsys.readouterr()
-    assert "Resolved:\n1. #30 - late fix" in out and "22/12 00:00 -> 22/12 18:34" in err
+    assert "Resolved:\n1. #30 - late fix" in out and "22/12 00:00:00 -> 22/12 18:34:00" in err
 
     assert cli.run(["--day-end", "18:00", "--no-copy"]) == ExitCode.OK           # cut off at 18:00
     out, err = capsys.readouterr()
-    assert "In Progress - needs review:\n1. #30" in out and "-> 22/12 18:00" in err
+    assert "In Progress - needs review:\n1. #30" in out and "-> 22/12 18:00:00" in err
 
 
 # ---- --time -------------------------------------------------------------------------------------------
