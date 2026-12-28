@@ -15,16 +15,28 @@ def write(path, text):
 
 # ---- credentials ----------------------------------------------------------------------------
 
+FILE_KEY = "0123456789" * 4
+ENV_KEY = "abcdefABCD" * 4
+
+
 def test_credentials_from_environment_win(tmp_path):
-    env_file = write(tmp_path / ".env", "REDMINE_URL=https://file\nREDMINE_API_KEY=filekey\n")
+    env_file = write(tmp_path / ".env", f"REDMINE_URL=https://file\nREDMINE_API_KEY={FILE_KEY}\n")
     env_file.chmod(0o600)
-    assert load_credentials({"REDMINE_URL": "https://env/", "REDMINE_API_KEY": "envkey"}, env_file) == ("https://env", "envkey")
-    assert load_credentials({}, env_file) == ("https://file", "filekey")
+    assert load_credentials({"REDMINE_URL": "https://env/", "REDMINE_API_KEY": ENV_KEY}, env_file) == ("https://env", ENV_KEY)
+    assert load_credentials({}, env_file) == ("https://file", FILE_KEY)
 
 
 def test_missing_credentials_say_how_to_fix(tmp_path):
     with pytest.raises(ConfigError, match="scripts/install.sh"):
         load_credentials({}, tmp_path / "nope")
+
+
+@pytest.mark.parametrize("key, problem", [
+    ("a" * 41, "41 characters"), ("a" * 39, "39 characters"), ("z" * 40, "other than 0-9 and a-f")])
+def test_wrong_key_format_is_an_error_without_showing_the_key(tmp_path, key, problem):
+    with pytest.raises(ConfigError, match=problem) as error:
+        load_credentials({"REDMINE_URL": "https://env", "REDMINE_API_KEY": key}, tmp_path / "nope")
+    assert "exactly 40 hex" in str(error.value) and key not in str(error.value)
 
 
 # ---- settings -------------------------------------------------------------------------------

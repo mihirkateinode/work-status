@@ -4,12 +4,15 @@ The key is only ever returned to the Redmine client; it is never printed or logg
 """
 
 import os
+import re
 import stat
 from pathlib import Path
 
 from . import paths
 from .console import warn
 from .errors import ConfigError
+
+API_KEY_FORMAT = re.compile(r"[0-9a-fA-F]{40}")                 # what Redmine shows under My account
 
 
 def load_credentials(env=None, path=None):
@@ -24,7 +27,18 @@ def load_credentials(env=None, path=None):
             f"Redmine credentials missing: run scripts/install.sh, or cp {paths.PROJECT_DIR / '.env.example'} "
             f"{path}, fill in REDMINE_API_KEY and run chmod 600 {path} "
             "(or set REDMINE_URL and REDMINE_API_KEY in the environment)")
+    check_key_format(key, "the environment" if env.get("REDMINE_API_KEY") else path)
     return url.rstrip("/"), key
+
+
+def check_key_format(key, source):
+    """Raise ConfigError unless the key is 40 hex characters. The message never contains the key."""
+    if API_KEY_FORMAT.fullmatch(key):
+        return
+    problem = f"it has {len(key)} characters" if len(key) != 40 else "it has characters other than 0-9 and a-f"
+    raise ConfigError(
+        f"REDMINE_API_KEY in {source} is wrong: {problem}, a Redmine key is exactly 40 hex characters "
+        "(0-9, a-f). Copy it again from Redmine > My account > API access key > Show")
 
 
 def credentials_source(env=None, path=None):
