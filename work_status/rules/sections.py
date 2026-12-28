@@ -2,7 +2,8 @@
 
 1. Resolved / Rejected: moved to that status in the window, by me or while assigned to me, and
    still in it (or closed from it: Resolved -> Closed) at the end, even if reassigned afterwards.
-2. Reassigned: taken off me in the window and not back with me at the end.
+2. Reassigned: taken off me in the window and not back with me at the end. It names the person it
+   went to from me; who they pass it on to afterwards is not followed.
    A ticket not assigned to me at the end, and not taken off me, is not mine: not reported.
 3. In Progress / Started Work, assigned to me at the end: heading = its crawling status.
    Other open statuses (On Hold, ...) assigned to me: heading = the status name.
@@ -165,7 +166,7 @@ def reassigned_rule(ticket):
         if change.before.assignee == ticket.me and change.after.assignee != ticket.me:
             ticket.trace.note(rule, True, f"taken off you at {ticket.at(change.when)}")
             return ticket.entry(REASSIGNED, "reassigned", (change.when, ticket.issue["id"]),
-                                reassigned_to=ticket.end_state.assignee)
+                                reassigned_to=change.after.assignee)
     ticket.trace.note(rule, False, "not assigned to you at the end, and not taken off you in the window"
                                    " -> not your ticket for this day")
     return NOT_REPORTED

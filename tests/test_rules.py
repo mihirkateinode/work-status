@@ -110,12 +110,20 @@ def test_reassigned_and_back_with_me_by_end_of_day_is_not_reassigned():
     assert entry.kind == "in_progress"
 
 
-def test_reassigned_away_reports_the_end_of_day_assignee():
+def test_reassigned_away_ignores_an_assignee_change_after_the_day():
     entry = run(issue(1, IN_PROGRESS, BOT, [
         journal(IN_DAY, ME, assign(ME, ASHISH)),
         journal(AFTER_DAY, ASHISH, assign(ASHISH, BOT)),
     ]))
     assert entry.reassigned_to == ASHISH
+
+
+def test_reassigned_names_who_it_went_to_from_me_not_the_next_assignee():
+    entry = run(issue(1, STARTED, BOT, [
+        journal(IN_DAY, ME, assign(ME, ASHISH)),
+        journal(LATER_IN_DAY, ASHISH, assign(ASHISH, BOT)),
+    ]))
+    assert entry.section == REASSIGNED and entry.reassigned_to == ASHISH
 
 
 def test_reassigned_on_an_earlier_day_is_left_out():

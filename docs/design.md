@@ -92,7 +92,8 @@ First match wins, judged at the end of the window from the rebuilt timeline:
 
 1. **Resolved / Rejected**: moved to it in the window, by me or while assigned to me, and still in
    it (or closed from it) at the end.
-2. **Reassigned**: taken off me in the window, not back by the end. Not assigned to me and not
+2. **Reassigned**: taken off me in the window, not back by the end. Shows who it went to from me,
+   not who they passed it on to (me -> A -> B: "to A"). Not assigned to me and not
    taken off me: not my ticket, not reported.
 3. **In Progress / Started Work**: heading = crawling status. Other open statuses: their name.
 4. **Pending**: New.
