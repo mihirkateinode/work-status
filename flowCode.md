@@ -325,6 +325,7 @@ The report is built for the Redmine user that owns the key, so each person gets 
 | `--check` says | fix |
 |---|---|
 | ✘ key ... credentials missing | run `bash scripts/install.sh` again, or put `REDMINE_API_KEY=...` in `.env` |
+| ✘ key ... is wrong: it has N characters | the key is not exactly 40 hex characters: copy it again from Redmine into `.env` (or fix the `REDMINE_API_KEY` environment variable) |
 | ✘ redmine ... HTTP 401 | wrong key in `.env`: copy it again from Redmine > My account |
 | ✘ redmine ... check your internet connection | check the internet; open Redmine in the browser |
 | ! github ... gh auth login | only needed for `--prs`: run `gh auth login` |

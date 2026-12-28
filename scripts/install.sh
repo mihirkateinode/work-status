@@ -38,8 +38,6 @@ if [ -f "$ENV_FILE" ]; then
     chmod 600 "$ENV_FILE"
     ok ".env exists, kept as it is (permissions set to 600)"
 else
-    cp "$DIR/.env.example" "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
     # a line such as  export redmine_apikey=<40 hex characters>  in ~/.bashrc; the last one wins
     KEY=""
     if [ -f "$BASHRC" ]; then
@@ -48,11 +46,23 @@ else
     if [ -n "$KEY" ]; then
         KEY_SOURCE="the Redmine key found in ~/.bashrc"
     elif [ -t 0 ]; then
-        echo "No Redmine API key found in ~/.bashrc. Get it from: Redmine > My account > API access key > Show."
-        read -rsp "Paste it here (the input is hidden): " KEY
-        echo
+        echo "No valid Redmine API key (40 hex characters) found in ~/.bashrc. Get it from: Redmine > My account > API access key > Show."
+        for ATTEMPT in 1 2 3; do
+            read -rsp "Paste it here (the input is hidden): " KEY
+            echo
+            KEY="${KEY%$'\r'}"
+            # Enter alone skips this step; .env is then created without a key
+            if [ -z "$KEY" ] || [[ "$KEY" =~ ^[0-9a-fA-F]{40}$ ]]; then break; fi
+            bad "wrong API key: you pasted ${#KEY} characters, a Redmine key is exactly 40 hex characters (0-9, a-f)"
+            if [ "$ATTEMPT" = 3 ]; then
+                bad "no valid key after 3 tries, .env not created. Copy the key again and rerun this script"
+                exit 1
+            fi
+        done
         KEY_SOURCE="the Redmine key you pasted"
     fi
+    cp "$DIR/.env.example" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
     if [ -n "$KEY" ]; then
         # the key goes through stdin, so it is not visible in the process list
         printf '%s' "$KEY" | python3 -c '
